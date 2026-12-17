@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Web - Đăng nhập</title>
+
+    <!-- Font Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Icon Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <!-- CSS Web Chính -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Thư viện Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <!-- ==========================================
+         MÀN HÌNH 1: ĐĂNG KÝ & ĐĂNG NHẬP
+    =========================================== -->
+    <div id="auth-screen" class="screen">
+        <div class="box">
+            <div class="login">
+
+                <!-- BẢNG ĐĂNG KÝ -->
+                <form class="loginBx" id="box-register" onsubmit="handleRegister(event)">
+                    <h2><i class="fa-solid fa-user-plus"></i> ĐĂNG KÝ <i class="fa-solid fa-gamepad"></i></h2>
+                    <input type="text" id="reg-username" placeholder="Tên tài khoản (nhập gì cũng được)..." required autocomplete="username">
+                    <input type="password" id="reg-password" placeholder="Mật khẩu (tối thiểu 6 ký tự)..." required minlength="6" autocomplete="new-password">
+                    <input type="submit" id="btn-register" value="TẠO TÀI KHOẢN">
+                    <p class="auth-msg" id="reg-msg"></p>
+                    <div class="group">
+                        <a href="#" onclick="toggleAuth(event, 'login')">Đã có tài khoản?</a>
+                        <a href="#" onclick="toggleAuth(event, 'login')">Đăng nhập ngay</a>
+                    </div>
+                </form>
+
+                <!-- BẢNG ĐĂNG NHẬP -->
+                <form class="loginBx" id="box-login" style="display: none;" onsubmit="handleLogin(event)">
+                    <h2><i class="fa-solid fa-right-to-bracket"></i> ĐĂNG NHẬP <i class="fa-solid fa-heart"></i></h2>
+                    <input type="text" id="login-username" placeholder="Tên tài khoản..." required autocomplete="username">
+                    <input type="password" id="login-password" placeholder="Mật khẩu..." required autocomplete="current-password">
+                    <input type="submit" id="btn-login" value="VÀO GAME">
+                    <p class="auth-msg" id="login-msg"></p>
+                    <div class="group">
+                        <a href="#" onclick="showForgotMsg(event)">Quên mật khẩu?</a>
+                        <a href="#" onclick="toggleAuth(event, 'register')">Đăng ký mới</a>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- THANH NÚT PHỤ DƯỚI KHUNG ĐĂNG NHẬP -->
+        <div class="auth-extra-actions">
+            <button type="button" class="floating-link inbox-link" onclick="openSupportModal('send')">
+                <i class="fa-solid fa-envelope-open-text"></i> Hộp thư hỗ trợ
+            </button>
+            <a href="admin.html" class="floating-link">
+                <i class="fa-solid fa-shield-halved"></i> Vào trang Admin
+            </a>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MÀN HÌNH 2: SAU KHI ĐĂNG NHẬP (TỰ ĐỘNG NHỚ)
+    =========================================== -->
+    <div id="menu-screen" class="screen" style="display: none;">
+        <div class="menu-card">
+            <h2><i class="fa-solid fa-cube"></i> MINECRAFT WEB</h2>
+            <p class="welcome-text">Xin chào, <strong id="current-user-name">...</strong></p>
+
+            <div class="user-stats">
+                <div class="stat-pill">
+                    <i class="fa-solid fa-coins"></i>
+                    <span id="current-user-coins">0</span> Xu
+                </div>
+                <div class="stat-pill">
+                    <i class="fa-solid fa-user-tag"></i>
+                    <span id="current-user-role">Người chơi</span>
+                </div>
+            </div>
+
+            <div class="menu-actions">
+                <a href="admin.html" id="admin-link-btn" class="menu-btn admin-btn" style="display: none;">
+                    <i class="fa-solid fa-shield-halved"></i> Mở Trang Admin
+                </a>
+
+                <button type="button" class="menu-btn inbox-menu-btn" onclick="openSupportModal('inbox')">
+                    <i class="fa-solid fa-inbox"></i> Hộp thư từ Admin
+                </button>
+
+                <button type="button" class="menu-btn logout-btn" onclick="handleLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Đăng xuất
+                </button>
+            </div>
+
+            <p id="server-status" class="server-status">Đã kết nối máy chủ maychu</p>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL HỘP THƯ: GỬI QUÊN MK & XEM THƯ ADMIN
+    =========================================== -->
+    <div id="support-modal" class="modal" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-envelope-open-text"></i> Hộp thư hỗ trợ</h3>
+                <button type="button" class="close-btn" onclick="closeSupportModal()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- CHUYỂN TAB GỬI / NHẬN -->
+            <div class="modal-tabs">
+                <button type="button" id="modal-tab-send" class="modal-tab active" onclick="switchSupportTab('send')">
+                    <i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu
+                </button>
+                <button type="button" id="modal-tab-inbox" class="modal-tab" onclick="switchSupportTab('inbox')">
+                    <i class="fa-solid fa-inbox"></i> Xem thư trả lời
+                </button>
+            </div>
+
+            <!-- PHẦN 1: GỬI YÊU CẦU QUÊN MK CHO ADMIN -->
+            <form id="support-send-panel" class="modal-panel active" onsubmit="submitSupportRequest(event)">
+                <div class="modal-field">
+                    <label for="support-username">Tên tài khoản của cậu</label>
+                    <input type="text" id="support-username" placeholder="Nhập đúng tên tài khoản bị quên MK..." required>
+                </div>
+
+                <div class="modal-field">
+                    <label for="support-message">Nội dung gửi Admin</label>
+                    <textarea id="support-message" rows="3" placeholder="Ví dụ: Em bị quên mật khẩu, nhờ Admin cấp lại giúp!" required></textarea>
+                </div>
+
+                <p id="support-send-msg" class="auth-msg"></p>
+
+                <button type="submit" id="btn-send-support" class="menu-btn admin-btn">
+                    <i class="fa-solid fa-paper-plane"></i> Gửi cho Admin
+                </button>
+            </form>
+
+            <!-- PHẦN 2: HỘP THƯ XEM ADMIN TRẢ LỜI -->
+            <div id="support-inbox-panel" class="modal-panel">
+                <form class="inbox-search-row" onsubmit="loadPlayerInbox(event)">
+                    <input type="text" id="inbox-username" placeholder="Nhập tên tài khoản để xem thư..." required>
+                    <button type="submit" class="inbox-check-btn">
+                        <i class="fa-solid fa-magnifying-glass"></i> Xem thư
+                    </button>
+                </form>
+
+                <div id="inbox-list" class="inbox-list">
+                    <p class="inbox-empty">Nhập tên tài khoản rồi bấm <b>Xem thư</b> để kiểm tra phản hồi từ Admin.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Web Chính -->
+    <script src="script.js"></script>
+</body>
+</html>
